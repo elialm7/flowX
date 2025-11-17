@@ -1,10 +1,10 @@
-# FlowX - Reactive State & Event Framework for Java
+# FlowX - Reactive State & Event Library for Java
 
 [![Java](https://img.shields.io/badge/Java-8%2B-blue.svg)](https://www.oracle.com/java/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Thread-Safe](https://img.shields.io/badge/Thread--Safe-100%25-green.svg)]()
 
-A lightweight, reactive framework for building decoupled Java desktop applications (Swing, JavaFX). FlowX eliminates tight coupling between UI components through reactive state management and event-driven architecture.
+A lightweight, reactive library for building decoupled Java desktop applications (Swing, JavaFX). FlowX eliminates tight coupling between UI components through reactive state management and event-driven architecture.
 
 ---
 
@@ -19,7 +19,6 @@ A lightweight, reactive framework for building decoupled Java desktop applicatio
 - [API Reference](#-api-reference)
 - [Best Practices](#-best-practices)
 - [Thread Safety](#-thread-safety)
-- [Testing](#-testing)
 
 ---
 
@@ -92,7 +91,7 @@ public class PreviewPanel {
 - ✅ **Total Decoupling** - Components don't know about each other
 - ✅ **Reactive State** - Single source of truth
 - ✅ **Thread-Safe** - Safe for concurrent access
-- ✅ **UI-Agnostic** - Works with Swing, JavaFX, or any framework
+- ✅ **UI-Agnostic** - Works with Swing, JavaFX, or any library
 - ✅ **Memory-Safe** - Built-in subscription management prevents leaks
 
 ---
@@ -880,119 +879,6 @@ SwingUtilities.invokeLater(() -> {
 
 ---
 
-## 🧪 Testing
-
-### Basic Test
-
-```java
-import org.junit.*;
-import static org.junit.Assert.*;
-
-public class FlowXTest {
-    
-    @Before
-    public void setUp() {
-        Flow.get().clearAll(); // Clean slate
-    }
-    
-    @After
-    public void tearDown() {
-        Flow.get().clearAll(); // Cleanup
-    }
-    
-    @Test
-    public void testStoreReactivity() {
-        Store store = Flow.get().store("test");
-        
-        List<String> received = new ArrayList<>();
-        
-        Subscription sub = store.observe("name", String.class, name -> {
-            received.add(name);
-        });
-        
-        store.set("name", "Alice");
-        store.set("name", "Bob");
-        
-        assertEquals(2, received.size());
-        assertEquals("Alice", received.get(0));
-        assertEquals("Bob", received.get(1));
-        
-        sub.unsubscribe();
-    }
-    
-    @Test
-    public void testUnsubscribe() {
-        Store store = Flow.get().store("test");
-        
-        int[] count = {0};
-        Subscription sub = store.observe("value", Integer.class, v -> count[0]++);
-        
-        store.set("value", 1); // count = 1
-        sub.unsubscribe();
-        store.set("value", 2); // count still = 1 (not notified)
-        
-        assertEquals(1, count[0]);
-    }
-    
-    @Test
-    public void testEventBus() {
-        EventBus bus = Flow.get().bus("test");
-        
-        List<String> events = new ArrayList<>();
-        bus.on(String.class, events::add);
-        
-        bus.post("Event1");
-        bus.post("Event2");
-        
-        assertEquals(2, events.size());
-        assertEquals("Event1", events.get(0));
-    }
-}
-```
-
-### Testing Async Operations
-
-```java
-@Test
-public void testAsyncFlow() throws Exception {
-    Store store = Flow.get().store("async");
-    EventBus bus = Flow.get().bus("commands");
-    
-    CountDownLatch latch = new CountDownLatch(1);
-    List<String> states = new ArrayList<>();
-    
-    // Service that handles commands
-    bus.on(ProcessCommand.class, cmd -> {
-        store.set("status", "RUNNING");
-        
-        // Simulate async work
-        new Thread(() -> {
-            try {
-                Thread.sleep(100);
-                store.set("status", "DONE");
-                latch.countDown();
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }).start();
-    });
-    
-    // Observer
-    store.observe("status", String.class, status -> {
-        if (status != null) states.add(status);
-    });
-    
-    // Post command
-    bus.post(new ProcessCommand());
-    
-    // Wait for completion
-    assertTrue(latch.await(1, TimeUnit.SECONDS));
-    
-    assertEquals(2, states.size());
-    assertEquals("RUNNING", states.get(0));
-    assertEquals("DONE", states.get(1));
-}
-```
 
 ---
 
